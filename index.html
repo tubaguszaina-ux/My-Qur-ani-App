@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0A1A8C">
+  <title>MY QUR'ANI — Sistem Manajemen Halaqoh Tahfidz</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <main id="app">
+    <div id="bootLoader" class="boot-loader">
+      <img src="./assets/icon.svg" alt="MY QUR'ANI" class="app-logo-img lg">
+      <p>Memuat MY QUR'ANI...</p>
+    </div>
+
+    <!-- LOGIN VIEW -->
+    <section id="viewLogin" class="login-page hidden">
+      <div class="login-brand">
+        <div class="brand-logo">
+          <img src="./assets/icon.svg" alt="Logo MY QUR'ANI" class="app-logo-img md">
+          <div>
+            <span class="brand-name">MY QUR'ANI</span>
+            <small class="brand-tag">Halaqoh Management System</small>
+          </div>
+        </div>
+
+        <div class="brand-content">
+          <span class="hero-pill">Sistem Tahfidz Digital</span>
+          <h1>Mengelola Hafalan,<br>Menjaga Perjalanan <span>Qur'ani.</span></h1>
+          <p>
+            Pantau perkembangan hafalan santri, sesi halaqoh, dan evaluasi setoran
+            secara cepat, rapi, dan terintegrasi.
+          </p>
+        </div>
+
+        <div class="brand-footer">
+          MY QUR'ANI · Terintegrasi Database Real-Time
+        </div>
+      </div>
+
+      <div class="login-form-side">
+        <div class="login-card">
+          <div class="mobile-brand-header">
+            <img src="./assets/icon.svg" alt="Logo MY QUR'ANI" class="app-logo-img sm">
+            <div>
+              <strong>MY QUR'ANI</strong>
+              <span>Sistem Halaqoh Tahfidz</span>
+            </div>
+          </div>
+
+          <div class="login-heading">
+            <h2>Selamat Datang</h2>
+            <p>Masuk menggunakan username dan password akun Anda.</p>
+          </div>
+
+          <div id="loginMessage" class="login-message" role="alert" aria-live="polite"></div>
+
+          <form id="loginForm">
+            <div class="form-group">
+              <label for="username">Username</label>
+              <input type="text" id="username" class="form-input" placeholder="Masukkan username" autocomplete="username" required>
+            </div>
+
+            <div class="form-group">
+              <label for="password">Password</label>
+              <div class="password-wrapper">
+                <input type="password" id="password" class="form-input" placeholder="Masukkan password" autocomplete="current-password" required>
+                <button type="button" id="togglePassword" class="password-toggle" aria-label="Tampilkan password">Lihat</button>
+              </div>
+            </div>
+
+            <button type="submit" id="loginButton" class="btn-primary full-width">Masuk ke MY QUR'ANI</button>
+          </form>
+
+          <div class="login-note">
+            Akses khusus Ketua &amp; Muhaffidz Halaqoh
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORCE PASSWORD CHANGE VIEW -->
+    <section id="viewForcePassword" class="center-screen hidden">
+      <div class="card force-card">
+        <div class="login-heading">
+          <span class="step-badge">Keamanan Akun</span>
+          <h2>Ganti Password Wajib</h2>
+          <p>Akun Anda memakai password sementara. Silakan buat password baru sebelum masuk.</p>
+        </div>
+        <div id="forcePwMessage" class="login-message" role="alert"></div>
+        <form id="forcePwForm">
+          <div class="form-group">
+            <label for="forceNewPw">Password Baru (min. 8 karakter)</label>
+            <input type="password" id="forceNewPw" class="form-input" minlength="8" required>
+          </div>
+          <div class="form-group">
+            <label for="forceConfirmPw">Konfirmasi Password Baru</label>
+            <input type="password" id="forceConfirmPw" class="form-input" minlength="8" required>
+          </div>
+          <button type="submit" class="btn-primary full-width">Simpan Password Baru</button>
+          <button type="button" id="forceLogoutBtn" class="btn-secondary full-width" style="margin-top:10px;">Keluar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- APP SHELL (TOP HEADER + MAIN CONTENT + BOTTOM NAVIGATION BAR) -->
+    <div id="viewDashboard" class="app-shell hidden">
+      <header class="app-header">
+        <div class="app-header-inner">
+          <div class="app-brand">
+            <img src="./assets/icon.svg" alt="Logo MY QUR'ANI" class="app-logo-img sm">
+            <div>
+              <div class="app-brand-title">MY QUR'ANI</div>
+              <div class="app-brand-sub" id="pageTitle">Beranda</div>
+            </div>
+          </div>
+
+          <div class="app-header-actions">
+            <span class="role-pill" id="userRoleBadge">-</span>
+            <button type="button" id="refreshAllBtn" class="icon-btn" title="Muat ulang data" aria-label="Muat ulang data">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span class="hide-sm">Refresh</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="app-container">
+        <div id="globalToast" class="toast hidden" role="status"></div>
+
+        <!-- TAB 1: BERANDA (RINGKASAN) -->
+        <section id="tabRingkasan" class="tab-panel">
+          <div class="hero-banner">
+            <div class="hero-text">
+              <span class="hero-eyebrow">Portal Halaqoh Tahfidz</span>
+              <h2>Assalamu'alaikum, <span id="heroUserName">-</span></h2>
+              <p>Kelola sesi halaqoh, pantau hafalan santri, dan catat setoran dengan cepat.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="quickCatatBtn" class="btn-gold btn-with-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Catat Setoran</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-label">Halaqoh Aktif</div>
+                <span class="stat-icon navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span>
+              </div>
+              <strong id="statHalaqoh">0</strong>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-label">Santri Aktif</div>
+                <span class="stat-icon navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              </div>
+              <strong id="statSantri">0</strong>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-label">Sesi Dibuka</div>
+                <span class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+              </div>
+              <strong id="statOpenSessions">0</strong>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-label">Total Setoran Valid</div>
+                <span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><polyline points="9 10 11 12 15 8"/></svg></span>
+              </div>
+              <strong id="statSetoran">0</strong>
+            </div>
+            <div class="stat-card accent-gold">
+              <div class="stat-top">
+                <div class="stat-label">Rata-rata Nilai</div>
+                <span class="stat-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+              </div>
+              <strong id="statAvgScore">0</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Riwayat Setoran Terbaru</h3>
+                <p class="card-sub">Daftar setoran santri yang tercatat pada sistem</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Santri</th>
+                    <th>Halaqoh</th>
+                    <th>Jenis</th>
+                    <th>Juz / Hal</th>
+                    <th>Surah</th>
+                    <th>Kelancaran</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="recentSetoranBody">
+                  <tr><td colspan="9" class="empty-cell">Belum ada data setoran.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SESI & SETORAN -->
+        <section id="tabSetoran" class="tab-panel hidden">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <span class="step-badge">Langkah 1</span>
+                  <h3>Buka Sesi Halaqoh</h3>
+                </div>
+              </div>
+              <form id="openSessionForm" class="stack-form">
+                <div class="form-group">
+                  <label for="sessHalaqoh">Pilih Halaqoh</label>
+                  <select id="sessHalaqoh" class="form-input" required></select>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sessDate">Tanggal</label>
+                    <input type="date" id="sessDate" class="form-input" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sessType">Waktu Sesi</label>
+                    <select id="sessType" class="form-input" required>
+                      <option value="PAGI">PAGI</option>
+                      <option value="SIANG">SIANG</option>
+                      <option value="MALAM">MALAM</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="sessLateReason">Alasan (wajib jika bukan tanggal hari ini)</label>
+                  <input type="text" id="sessLateReason" class="form-input" placeholder="Opsional untuk hari ini">
+                </div>
+                <button type="submit" class="btn-primary full-width">Buka Sesi Halaqoh</button>
+              </form>
+
+              <hr class="divider">
+              <h4 class="section-mini-title">Daftar Sesi Terbaru</h4>
+              <div id="sessionListContainer" class="list-stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <span class="step-badge gold">Langkah 2</span>
+                  <h3>Catat Setoran Hafalan</h3>
+                </div>
+              </div>
+              <form id="submitSetoranForm" class="stack-form">
+                <div class="form-group">
+                  <label for="setSession">Sesi Aktif (OPEN)</label>
+                  <select id="setSession" class="form-input" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="setMember">Santri</label>
+                  <select id="setMember" class="form-input" required></select>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="setType">Jenis Setoran</label>
+                    <select id="setType" class="form-input" required>
+                      <option value="ZIYADAH">ZIYADAH (Baru)</option>
+                      <option value="MURAJAAH">MURAJAAH (Ulang)</option>
+                      <option value="TASMI">TASMI (Ujian)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="setFluency">Kelancaran</label>
+                    <select id="setFluency" class="form-input" required>
+                      <option value="LANCAR">LANCAR (100)</option>
+                      <option value="AGAK_LANCAR">AGAK_LANCAR (50)</option>
+                      <option value="TIDAK_LANCAR">TIDAK_LANCAR (0)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row three-col">
+                  <div class="form-group">
+                    <label for="setJuz">Juz (1-30)</label>
+                    <input type="number" id="setJuz" class="form-input" min="1" max="30" value="30" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="setPageStart">Hal Awal</label>
+                    <input type="number" id="setPageStart" class="form-input" min="1" max="604" value="582" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="setPageEnd">Hal Akhir</label>
+                    <input type="number" id="setPageEnd" class="form-input" min="1" max="604" value="584" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="setSurah">Nama Surah</label>
+                  <input type="text" id="setSurah" class="form-input" placeholder="Contoh: An-Naba" required>
+                </div>
+                <div class="form-group">
+                  <label for="setNote">Catatan Evaluasi</label>
+                  <input type="text" id="setNote" class="form-input" placeholder="Tajwid / makhraj / catatan">
+                </div>
+                <button type="submit" class="btn-primary full-width">Simpan Setoran</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: HALAQOH & SANTRI -->
+        <section id="tabHalaqoh" class="tab-panel hidden">
+          <div class="two-col">
+            <div class="card ketua-only hidden">
+              <h3>Tambah Halaqoh Baru</h3>
+              <form id="createHalaqohForm" class="stack-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="halCode">Kode Halaqoh</label>
+                    <input type="text" id="halCode" class="form-input" placeholder="HLQ-01" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="halName">Nama Halaqoh</label>
+                    <input type="text" id="halName" class="form-input" placeholder="Halaqoh Abu Bakar" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary full-width">Buat Halaqoh</button>
+              </form>
+
+              <hr class="divider">
+              <h3>Tugaskan Muhaffidz</h3>
+              <form id="assignMuhaffidzForm" class="stack-form">
+                <div class="form-group">
+                  <label for="assignHalaqoh">Halaqoh</label>
+                  <select id="assignHalaqoh" class="form-input" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="assignMuhaffidz">Muhaffidz</label>
+                  <select id="assignMuhaffidz" class="form-input" required></select>
+                </div>
+                <button type="submit" class="btn-secondary full-width">Simpan Penugasan</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Tambah Santri Baru</h3>
+              <form id="createMemberForm" class="stack-form">
+                <div class="form-group">
+                  <label for="memHalaqoh">Halaqoh</label>
+                  <select id="memHalaqoh" class="form-input" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="memName">Nama Lengkap Santri</label>
+                  <input type="text" id="memName" class="form-input" placeholder="Masukkan nama santri" required>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="memGender">Jenis Kelamin</label>
+                    <select id="memGender" class="form-input" required>
+                      <option value="L">Laki-laki (L)</option>
+                      <option value="P">Perempuan (P)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="memPhone">No. HP / Wali</label>
+                    <input type="text" id="memPhone" class="form-input" placeholder="0812...">
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary full-width">Daftarkan Santri</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:18px;">
+            <div class="card-head">
+              <div>
+                <h3>Daftar Halaqoh &amp; Santri Aktif</h3>
+                <p class="card-sub">Pantau pembagian halaqoh serta daftar santri terdaftar</p>
+              </div>
+              <input type="search" id="memberSearchInput" class="form-input search-input" placeholder="Cari nama santri / halaqoh...">
+            </div>
+            <div id="halaqohCards" class="halaqoh-grid" style="margin-bottom:18px;"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Nama Santri</th>
+                    <th>L/P</th>
+                    <th>Halaqoh</th>
+                    <th>No. HP</th>
+                    <th>Tgl Gabung</th>
+                  </tr>
+                </thead>
+                <tbody id="memberTableBody">
+                  <tr><td colspan="6" class="empty-cell">Belum ada data santri.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: AKUN MUHAFFIDZ (KETUA ONLY) -->
+        <section id="tabUsers" class="tab-panel hidden">
+          <div class="two-col">
+            <div class="card">
+              <h3>Buat Akun Muhaffidz / Ketua</h3>
+              <form id="createUserForm" class="stack-form">
+                <div class="form-group">
+                  <label for="newUserUsername">Username</label>
+                  <input type="text" id="newUserUsername" class="form-input" placeholder="ustadz.ahmad" required>
+                </div>
+                <div class="form-group">
+                  <label for="newUserFullName">Nama Lengkap</label>
+                  <input type="text" id="newUserFullName" class="form-input" required>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="newUserRole">Role</label>
+                    <select id="newUserRole" class="form-input">
+                      <option value="MUHAFFIDZ">MUHAFFIDZ</option>
+                      <option value="KETUA_QURANI">KETUA_QURANI</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="newUserPass">Password Sementara</label>
+                    <input type="password" id="newUserPass" class="form-input" minlength="8" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary full-width">Buat Akun</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Reset Password Muhaffidz</h3>
+              <form id="resetPwForm" class="stack-form">
+                <div class="form-group">
+                  <label for="resetTargetUser">Pilih Muhaffidz</label>
+                  <select id="resetTargetUser" class="form-input" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="resetTempPass">Password Sementara Baru</label>
+                  <input type="password" id="resetTempPass" class="form-input" minlength="8" required>
+                </div>
+                <button type="submit" class="btn-secondary full-width">Reset Password</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:18px;">
+            <h3>Daftar Pengguna</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Nama</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Login Terakhir</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="userTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: PROFIL & KEAMANAN AKUN -->
+        <section id="tabAkun" class="tab-panel hidden">
+          <div class="two-col">
+            <div class="card profile-summary-card">
+              <div class="profile-avatar" id="profileAvatar">T</div>
+              <h3 id="userFullName">-</h3>
+              <p class="profile-username" id="userUsername">@-</p>
+              <div class="profile-meta">
+                <span>Status: <strong>AKTIF</strong></span>
+              </div>
+              <button type="button" id="logoutBtn" class="btn-danger-outline full-width" style="margin-top:18px;">Keluar dari Akun</button>
+            </div>
+
+            <div class="card">
+              <h3>Ganti Password Sendiri</h3>
+              <form id="changeOwnPwForm" class="stack-form">
+                <div class="form-group">
+                  <label for="ownNewPw">Password Baru (min. 8 karakter)</label>
+                  <input type="password" id="ownNewPw" class="form-input" minlength="8" required>
+                </div>
+                <div class="form-group">
+                  <label for="ownConfirmPw">Konfirmasi Password Baru</label>
+                  <input type="password" id="ownConfirmPw" class="form-input" minlength="8" required>
+                </div>
+                <button type="submit" class="btn-primary full-width">Perbarui Password</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- BOTTOM APP NAVIGATION BAR -->
+      <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi Utama">
+        <button type="button" class="bottom-nav-item active" data-tab="tabRingkasan" data-title="Beranda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-tab="tabSetoran" data-title="Sesi & Setoran">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+          <span>Setoran</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-tab="tabHalaqoh" data-title="Halaqoh & Santri">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Halaqoh</span>
+        </button>
+        <button type="button" class="bottom-nav-item ketua-only hidden" data-tab="tabUsers" data-title="Akun Muhaffidz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          <span>Pengguna</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-tab="tabAkun" data-title="Profil & Keamanan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <span>Profil</span>
+        </button>
+      </nav>
+    </div>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

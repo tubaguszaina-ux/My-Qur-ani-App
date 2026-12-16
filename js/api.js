@@ -84,10 +84,11 @@ export async function fetchDashboardBundle(profile) {
     supabase.from('halaqoh').select('id, halaqoh_code, halaqoh_name, status').eq('status', 'ACTIVE').order('halaqoh_code'),
     supabase.from('muhaffidz_assignments').select('id, halaqoh_id, muhaffidz_id, status, end_date').eq('status', 'ACTIVE').is('end_date', null),
     supabase.from('member_enrollments').select('id, member_id, halaqoh_id, status, end_date').eq('status', 'ACTIVE').is('end_date', null),
-    supabase.from('members').select('id, member_code, full_name, gender, phone, join_date, status').eq('status', 'ACTIVE').order('full_name'),
+    supabase.from('members').select('id, member_code, full_name, gender, phone, level, join_date, status').eq('status', 'ACTIVE').order('full_name'),
     supabase.from('halaqoh_sessions').select('id, halaqoh_id, session_date, session_type, status, created_at').order('created_at', { ascending: false }).limit(50),
     supabase.from('setoran').select('id, session_id, member_id, halaqoh_id, submission_type, juz, surah_names, page_start, page_end, fluency, score, evaluation_note, status, created_at').order('created_at', { ascending: false }).limit(100),
-    supabase.from('profiles').select('id, username, full_name, role, status, last_login, must_change_password').order('full_name')
+    supabase.from('profiles').select('id, username, full_name, role, status, last_login, must_change_password').order('full_name'),
+    supabase.from('session_attendance').select('id, session_id, member_id, halaqoh_id, status, note, updated_at').order('updated_at', { ascending: false }).limit(200)
   ];
 
   const [
@@ -97,10 +98,11 @@ export async function fetchDashboardBundle(profile) {
     memRes,
     sessRes,
     setRes,
-    profRes
+    profRes,
+    attRes
   ] = await Promise.all(queries);
 
-  [halRes, assignRes, enrollRes, memRes, sessRes, setRes, profRes].forEach(r => {
+  [halRes, assignRes, enrollRes, memRes, sessRes, setRes, profRes, attRes].forEach(r => {
     if (r.error) throw new Error(r.error.message);
   });
 
@@ -163,6 +165,7 @@ export async function fetchDashboardBundle(profile) {
     members,
     sessions,
     setoran,
+    attendance: attRes.data || [],
     users: isKetua ? allProfiles : allProfiles.filter(u => u.role === 'MUHAFFIDZ')
   };
 }
@@ -192,7 +195,7 @@ export async function assignMuhaffidz(userId, { halaqoh_id, muhaffidz_id }) {
   return data;
 }
 
-export async function registerMember({ halaqoh_id, full_name, gender, phone }) {
+export async function registerMember({ halaqoh_id, full_name, gender, phone, level }) {
   if (!halaqoh_id || !String(full_name || '').trim()) {
     throw new Error('Halaqoh dan nama santri wajib diisi.');
   }
@@ -200,8 +203,34 @@ export async function registerMember({ halaqoh_id, full_name, gender, phone }) {
     p_halaqoh_id: halaqoh_id,
     p_full_name: String(full_name).trim(),
     p_gender: gender,
-    p_phone: phone ? String(phone).trim() : null
+    p_phone: phone ? String(phone).trim() : null,
+    p_level: level || 'Dasar'
   });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function saveSessionAttendance(userId, sessionId, halaqohId, rows) {
+  if (!sessionId || !halaqohId || !Array.isArray(rows) || rows.length === 0) {
+    throw new Error('Pilih sesi dan minimal satu santri.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const payload = rows.map(r => ({
+    session_id: sessionId,
+    member_id: r.member_id,
+    halaqoh_id: halaqohId,
+    status: r.status,
+    note: r.note ? String(r.note).trim() : null,
+    recorded_by: userId,
+    updated_at: nowIso
+  }));
+
+  const { data, error } = await supabase
+    .from('session_attendance')
+    .upsert(payload, { onConflict: 'session_id,member_id' })
+    .select();
+
   if (error) throw new Error(error.message);
   return data;
 }

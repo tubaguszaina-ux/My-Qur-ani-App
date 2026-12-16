@@ -317,6 +317,74 @@
               </form>
             </div>
           </div>
+
+          <!-- PRESENSI SANTRI PER SESI -->
+          <div class="card" style="margin-top:18px;">
+            <div class="card-head">
+              <div>
+                <span class="step-badge">Presensi Halaqoh</span>
+                <h3>Presensi Santri per Sesi (Pagi / Siang / Malam)</h3>
+                <p class="card-sub">Pilih sesi untuk mencatat kehadiran seluruh santri di halaqoh terkait</p>
+              </div>
+              <div id="attSummary" class="att-summary-bar"></div>
+            </div>
+            <form id="attendanceForm" class="stack-form">
+              <div class="form-group">
+                <label for="attSession">Pilih Sesi Halaqoh</label>
+                <select id="attSession" class="form-input" required></select>
+              </div>
+              <div id="attListContainer" class="list-stack"></div>
+              <button type="submit" class="btn-primary full-width" style="margin-top:14px;">Simpan Presensi Sesi</button>
+            </form>
+          </div>
+
+          <!-- REKAP SETORAN TIAP SANTRI & CETAK PDF -->
+          <div class="card" style="margin-top:18px;">
+            <div class="card-head">
+              <div>
+                <span class="step-badge gold">Laporan</span>
+                <h3>Rekap Setoran &amp; Presensi Santri</h3>
+                <p class="card-sub">Pilih santri untuk melihat rekap lengkap dan mencetak PDF</p>
+              </div>
+              <button type="button" id="printRekapPdfBtn" class="btn-gold btn-with-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Cetak PDF</span>
+              </button>
+            </div>
+            <div class="form-row three-col" style="margin-bottom:14px;">
+              <div class="form-group">
+                <label for="rekapMemberSelect">Pilih Santri</label>
+                <select id="rekapMemberSelect" class="form-input"></select>
+              </div>
+              <div class="form-group">
+                <label for="rekapDateFrom">Dari Tanggal</label>
+                <input type="date" id="rekapDateFrom" class="form-input">
+              </div>
+              <div class="form-group">
+                <label for="rekapDateTo">Sampai Tanggal</label>
+                <input type="date" id="rekapDateTo" class="form-input">
+              </div>
+            </div>
+            <div id="rekapStats" class="att-summary-bar" style="margin-bottom:14px;"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Jenis</th>
+                    <th>Juz / Hal</th>
+                    <th>Surah</th>
+                    <th>Kelancaran</th>
+                    <th>Nilai</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody id="rekapSetoranBody">
+                  <tr><td colspan="7" class="empty-cell">Pilih santri untuk melihat rekap setoran.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- TAB 3: HALAQOH & SANTRI -->
@@ -364,12 +432,20 @@
                   <label for="memName">Nama Lengkap Santri</label>
                   <input type="text" id="memName" class="form-input" placeholder="Masukkan nama santri" required>
                 </div>
-                <div class="form-row">
+                <div class="form-row three-col">
                   <div class="form-group">
                     <label for="memGender">Jenis Kelamin</label>
                     <select id="memGender" class="form-input" required>
                       <option value="L">Laki-laki (L)</option>
                       <option value="P">Perempuan (P)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="memLevel">Tingkatan</label>
+                    <select id="memLevel" class="form-input" required>
+                      <option value="Dasar">Dasar</option>
+                      <option value="Menengah">Menengah</option>
+                      <option value="Lanjutan">Lanjutan</option>
                     </select>
                   </div>
                   <div class="form-group">
@@ -398,13 +474,14 @@
                     <th>Kode</th>
                     <th>Nama Santri</th>
                     <th>L/P</th>
+                    <th>Tingkatan</th>
                     <th>Halaqoh</th>
                     <th>No. HP</th>
                     <th>Tgl Gabung</th>
                   </tr>
                 </thead>
                 <tbody id="memberTableBody">
-                  <tr><td colspan="6" class="empty-cell">Belum ada data santri.</td></tr>
+                  <tr><td colspan="7" class="empty-cell">Belum ada data santri.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -534,6 +611,8 @@
       </nav>
     </div>
   </main>
+
+  <section id="printArea" class="print-only" aria-hidden="true"></section>
 
   <script type="module" src="./js/app.js"></script>
 </body>

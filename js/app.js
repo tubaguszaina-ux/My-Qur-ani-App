@@ -11,6 +11,7 @@ import {
   closeSession,
   submitSetoran,
   voidSetoran,
+  saveSessionAttendance,
   createUserAccount,
   resetMuhaffidzPassword,
   toggleUserStatus
@@ -22,6 +23,7 @@ let cachedBundle = {
   members: [],
   sessions: [],
   setoran: [],
+  attendance: [],
   users: []
 };
 
@@ -173,7 +175,25 @@ function renderSelects() {
     '-- Buka sesi terlebih dahulu --'
   );
 
+  setSelectOptions(
+    'attSession',
+    sessions,
+    s => s.id,
+    s => `${s.halaqoh_name} · ${s.session_date} (${s.session_type}) [${s.status}]`,
+    '-- Belum ada sesi halaqoh --'
+  );
+
+  setSelectOptions(
+    'rekapMemberSelect',
+    cachedBundle.members,
+    m => m.id,
+    m => `${m.full_name} (${m.level || 'Dasar'} · ${m.halaqoh_name})`,
+    '-- Belum ada santri --'
+  );
+
   updateMemberOptionsForSelectedSession();
+  renderAttendanceForSession();
+  renderRekapSantri();
 
   const muhaffidzActive = users.filter(u => u.role === 'MUHAFFIDZ' && u.status === 'ACTIVE');
   setSelectOptions(
@@ -362,6 +382,7 @@ function renderFilteredMemberRows() {
     ? cachedBundle.members.filter(m =>
         m.full_name.toLowerCase().includes(keyword) ||
         m.halaqoh_name.toLowerCase().includes(keyword) ||
+        String(m.level || 'Dasar').toLowerCase().includes(keyword) ||
         m.member_code.toLowerCase().includes(keyword)
       )
     : cachedBundle.members;
@@ -371,7 +392,7 @@ function renderFilteredMemberRows() {
   if (filtered.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.className = 'empty-cell';
     td.textContent = keyword ? 'Santri tidak ditemukan.' : 'Belum ada santri aktif.';
     tr.appendChild(td);
@@ -381,13 +402,287 @@ function renderFilteredMemberRows() {
 
   filtered.forEach(m => {
     const tr = document.createElement('tr');
-    [m.member_code, m.full_name, m.gender, m.halaqoh_name, m.phone || '-', m.join_date].forEach(val => {
+    const level = m.level || 'Dasar';
+    const levelClass = level === 'Lanjutan' ? 'level-lanjutan' : level === 'Menengah' ? 'level-menengah' : 'level-dasar';
+
+    [m.member_code, m.full_name, m.gender].forEach(val => {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+
+    const tdLevel = document.createElement('td');
+    const lvlBadge = document.createElement('span');
+    lvlBadge.className = `badge ${levelClass}`;
+    lvlBadge.textContent = level;
+    tdLevel.appendChild(lvlBadge);
+    tr.appendChild(tdLevel);
+
+    [m.halaqoh_name, m.phone || '-', m.join_date].forEach(val => {
       const td = document.createElement('td');
       td.textContent = val;
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
   });
+}
+
+function renderAttendanceForSession() {
+  const sessionId = document.getElementById('attSession')?.value;
+  const wrap = document.getElementById('attListContainer');
+  const summaryEl = document.getElementById('attSummary');
+  if (!wrap || !summaryEl) return;
+
+  wrap.innerHTML = '';
+  summaryEl.innerHTML = '';
+
+  const session = cachedBundle.sessions.find(s => s.id === sessionId);
+  if (!session) {
+    const p = document.createElement('p');
+    p.className = 'card-sub';
+    p.textContent = 'Pilih atau buka sesi halaqoh terlebih dahulu.';
+    wrap.appendChild(p);
+    return;
+  }
+
+  const membersInHalaqoh = cachedBundle.members.filter(m => m.halaqoh_id === session.halaqoh_id);
+  if (membersInHalaqoh.length === 0) {
+    const p = document.createElement('p');
+    p.className = 'card-sub';
+    p.textContent = 'Belum ada santri aktif di halaqoh ini.';
+    wrap.appendChild(p);
+    return;
+  }
+
+  const existingMap = {};
+  (cachedBundle.attendance || [])
+    .filter(a => a.session_id === sessionId)
+    .forEach(a => { existingMap[a.member_id] = a; });
+
+  const counts = { HADIR: 0, IZIN: 0, SAKIT: 0, ALPHA: 0 };
+
+  membersInHalaqoh.forEach(m => {
+    const existing = existingMap[m.id];
+    const currentStatus = existing ? existing.status : 'HADIR';
+    if (existing) counts[currentStatus] = (counts[currentStatus] || 0) + 1;
+
+    const row = document.createElement('div');
+    row.className = 'att-row';
+    row.dataset.memberId = m.id;
+
+    const info = document.createElement('div');
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = m.full_name;
+    const metaEl = document.createElement('span');
+    metaEl.textContent = `${m.member_code} · ${m.level || 'Dasar'}`;
+    info.appendChild(nameEl);
+    info.appendChild(metaEl);
+
+    const sel = document.createElement('select');
+    sel.className = 'form-input att-status-select';
+    ['HADIR', 'IZIN', 'SAKIT', 'ALPHA'].forEach(st => {
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = st;
+      if (st === currentStatus) opt.selected = true;
+      sel.appendChild(opt);
+    });
+
+    const noteInput = document.createElement('input');
+    noteInput.type = 'text';
+    noteInput.className = 'form-input att-note-input';
+    noteInput.placeholder = 'Keterangan (opsional)';
+    noteInput.value = existing?.note || '';
+
+    row.appendChild(info);
+    row.appendChild(sel);
+    row.appendChild(noteInput);
+    wrap.appendChild(row);
+  });
+
+  [
+    ['Hadir', counts.HADIR, 'ok'],
+    ['Izin', counts.IZIN, 'level-menengah'],
+    ['Sakit', counts.SAKIT, 'level-lanjutan'],
+    ['Alpha', counts.ALPHA, 'void']
+  ].forEach(([label, val, cls]) => {
+    const b = document.createElement('span');
+    b.className = `badge ${cls}`;
+    b.textContent = `${label}: ${val}`;
+    summaryEl.appendChild(b);
+  });
+}
+
+function getRekapDataForMember() {
+  const memberId = document.getElementById('rekapMemberSelect')?.value;
+  const fromDate = document.getElementById('rekapDateFrom')?.value || '';
+  const toDate = document.getElementById('rekapDateTo')?.value || '';
+
+  const member = cachedBundle.members.find(m => m.id === memberId) || null;
+  if (!member) return { member: null, setoranList: [], attCounts: { HADIR: 0, IZIN: 0, SAKIT: 0, ALPHA: 0 }, avgScore: 0 };
+
+  const setoranList = cachedBundle.setoran.filter(s => {
+    if (s.member_id !== memberId || s.status !== 'VALID') return false;
+    const d = String(s.created_at).slice(0, 10);
+    if (fromDate && d < fromDate) return false;
+    if (toDate && d > toDate) return false;
+    return true;
+  });
+
+  const totalScore = setoranList.reduce((acc, s) => acc + Number(s.score || 0), 0);
+  const avgScore = setoranList.length > 0 ? Math.round(totalScore / setoranList.length) : 0;
+
+  const attCounts = { HADIR: 0, IZIN: 0, SAKIT: 0, ALPHA: 0 };
+  (cachedBundle.attendance || [])
+    .filter(a => a.member_id === memberId)
+    .forEach(a => {
+      if (attCounts[a.status] !== undefined) attCounts[a.status]++;
+    });
+
+  return { member, setoranList, attCounts, avgScore, fromDate, toDate };
+}
+
+function renderRekapSantri() {
+  const tbody = document.getElementById('rekapSetoranBody');
+  const statsEl = document.getElementById('rekapStats');
+  if (!tbody || !statsEl) return;
+
+  tbody.innerHTML = '';
+  statsEl.innerHTML = '';
+
+  const { member, setoranList, attCounts, avgScore } = getRekapDataForMember();
+  if (!member) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'empty-cell';
+    td.textContent = 'Pilih santri untuk melihat rekap setoran.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  [
+    [`Setoran: ${setoranList.length}`, 'level-lanjutan'],
+    [`Rata-rata Nilai: ${avgScore}`, 'level-menengah'],
+    [`Hadir: ${attCounts.HADIR}`, 'ok'],
+    [`Izin/Sakit: ${attCounts.IZIN + attCounts.SAKIT}`, 'off'],
+    [`Alpha: ${attCounts.ALPHA}`, 'void']
+  ].forEach(([txt, cls]) => {
+    const b = document.createElement('span');
+    b.className = `badge ${cls}`;
+    b.textContent = txt;
+    statsEl.appendChild(b);
+  });
+
+  if (setoranList.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'empty-cell';
+    td.textContent = 'Belum ada setoran valid pada rentang ini.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  setoranList.forEach(s => {
+    const tr = document.createElement('tr');
+    [
+      String(s.created_at).slice(0, 10),
+      s.submission_type,
+      `Juz ${s.juz} (${s.page_start}-${s.page_end})`,
+      s.surah_names,
+      s.fluency,
+      String(s.score),
+      s.evaluation_note || '-'
+    ].forEach(val => {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function printRekapPdf() {
+  const { member, setoranList, attCounts, avgScore, fromDate, toDate } = getRekapDataForMember();
+  if (!member) {
+    showToast('Pilih santri terlebih dahulu sebelum mencetak PDF.', 'error');
+    return;
+  }
+
+  const periodText = (fromDate || toDate)
+    ? `${fromDate || 'Awal'} s.d. ${toDate || 'Sekarang'}`
+    : 'Semua Periode';
+
+  const rowsHtml = setoranList.length > 0
+    ? setoranList.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(String(s.created_at).slice(0, 10))}</td>
+          <td>${escapeHtml(s.submission_type)}</td>
+          <td>Juz ${escapeHtml(s.juz)} (${escapeHtml(s.page_start)}-${escapeHtml(s.page_end)})</td>
+          <td>${escapeHtml(s.surah_names)}</td>
+          <td>${escapeHtml(s.fluency)}</td>
+          <td>${escapeHtml(s.score)}</td>
+          <td>${escapeHtml(s.evaluation_note || '-')}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="8" style="text-align:center;">Belum ada catatan setoran pada periode ini.</td></tr>';
+
+  const printEl = document.getElementById('printArea');
+  printEl.innerHTML = `
+    <div class="print-header">
+      <div>
+        <h1>LAPORAN REKAP SETORAN &amp; PRESENSI SANTRI</h1>
+        <p>MY QUR'ANI · Sistem Manajemen Halaqoh Tahfidz</p>
+      </div>
+      <p>Dicetak: ${escapeHtml(new Date().toLocaleDateString('id-ID'))}</p>
+    </div>
+    <div class="print-meta">
+      <div><strong>Nama Santri:</strong> ${escapeHtml(member.full_name)}</div>
+      <div><strong>Kode Santri:</strong> ${escapeHtml(member.member_code)}</div>
+      <div><strong>Halaqoh:</strong> ${escapeHtml(member.halaqoh_name)}</div>
+      <div><strong>Tingkatan:</strong> ${escapeHtml(member.level || 'Dasar')}</div>
+      <div><strong>Periode Rekap:</strong> ${escapeHtml(periodText)}</div>
+      <div><strong>Total Setoran / Rata-rata:</strong> ${setoranList.length} kali · Nilai ${avgScore}</div>
+      <div><strong>Presensi:</strong> Hadir ${attCounts.HADIR}, Izin ${attCounts.IZIN}, Sakit ${attCounts.SAKIT}, Alpha ${attCounts.ALPHA}</div>
+    </div>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Tanggal</th>
+          <th>Jenis</th>
+          <th>Juz / Hal</th>
+          <th>Surah</th>
+          <th>Kelancaran</th>
+          <th>Nilai</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="print-sign">
+      <div class="print-sign-box">
+        <div>Mengetahui,</div>
+        <div>Muhaffidz / Ketua Halaqoh</div>
+        <div class="print-sign-space"></div>
+        <div><strong>${escapeHtml(currentProfile?.full_name || 'Pengelola')}</strong></div>
+      </div>
+    </div>
+  `;
+
+  window.print();
 }
 
 function renderUsersTable() {
@@ -490,6 +785,11 @@ async function initApp() {
   document.getElementById('forceLogoutBtn').addEventListener('click', doLogout);
   document.getElementById('refreshAllBtn').addEventListener('click', refreshDashboardData);
   document.getElementById('setSession').addEventListener('change', updateMemberOptionsForSelectedSession);
+  document.getElementById('attSession').addEventListener('change', renderAttendanceForSession);
+  document.getElementById('rekapMemberSelect').addEventListener('change', renderRekapSantri);
+  document.getElementById('rekapDateFrom').addEventListener('change', renderRekapSantri);
+  document.getElementById('rekapDateTo').addEventListener('change', renderRekapSantri);
+  document.getElementById('printRekapPdfBtn').addEventListener('click', printRekapPdf);
   document.getElementById('memberSearchInput').addEventListener('input', renderFilteredMemberRows);
   document.getElementById('quickCatatBtn').addEventListener('click', () => activateTab('tabSetoran'));
 
@@ -534,6 +834,28 @@ async function initApp() {
     });
   });
 
+  document.getElementById('attendanceForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const sessionId = document.getElementById('attSession').value;
+    const session = cachedBundle.sessions.find(s => s.id === sessionId);
+    if (!session) {
+      showToast('Pilih sesi halaqoh terlebih dahulu.', 'error');
+      return;
+    }
+
+    const rows = Array.from(document.querySelectorAll('#attListContainer .att-row')).map(rowEl => ({
+      member_id: rowEl.dataset.memberId,
+      status: rowEl.querySelector('.att-status-select').value,
+      note: rowEl.querySelector('.att-note-input').value
+    }));
+
+    withFormSubmit(e.target, 'Menyimpan presensi...', async () => {
+      await saveSessionAttendance(currentProfile.id, sessionId, session.halaqoh_id, rows);
+      showToast('Presensi sesi berhasil disimpan.', 'success');
+      await refreshDashboardData();
+    });
+  });
+
   document.getElementById('createHalaqohForm').addEventListener('submit', e => {
     e.preventDefault();
     withFormSubmit(e.target, 'Membuat halaqoh...', async () => {
@@ -566,6 +888,7 @@ async function initApp() {
         halaqoh_id: document.getElementById('memHalaqoh').value,
         full_name: document.getElementById('memName').value,
         gender: document.getElementById('memGender').value,
+        level: document.getElementById('memLevel').value,
         phone: document.getElementById('memPhone').value
       });
       e.target.reset();
